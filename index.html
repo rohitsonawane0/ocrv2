@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Route Verifier — CSV Distance Checker</title>
+    <title>Route Verifier — Expense Distance Checker</title>
     <meta
       name="description"
-      content="Upload a CSV of routes and verify distances against Google Maps. Flags discrepancies greater than 3 km."
+      content="Upload an Excel expense sheet or CSV of routes and verify distances against Google Maps. Flags suspicious entries."
     />
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -154,77 +155,82 @@
       .container {
         max-width: 1100px;
         margin: 0 auto;
-        padding: 32px 24px 80px;
+        padding: 24px 24px 60px;
         position: relative;
         z-index: 1;
       }
 
       /* ─── Hero Section ─── */
       .hero {
-        text-align: center;
-        margin-bottom: 40px;
+        margin-bottom: 20px;
       }
       .hero h1 {
-        font-size: 32px;
-        font-weight: 800;
-        letter-spacing: -0.8px;
-        background: linear-gradient(
-          135deg,
-          var(--text) 0%,
-          var(--text-muted) 100%
-        );
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        margin-bottom: 8px;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
+        color: var(--text);
+        margin-bottom: 2px;
       }
       .hero p {
-        color: var(--text-muted);
-        font-size: 15px;
-        max-width: 500px;
-        margin: 0 auto;
+        color: var(--text-dim);
+        font-size: 13px;
       }
 
-      /* ─── Config Panel ─── */
-      .config-panel {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+      /* ─── Config Bar (inline) ─── */
+      .config-bar {
+        display: flex;
         gap: 12px;
-        margin-bottom: 24px;
-      }
-      .config-group {
+        align-items: center;
+        flex-wrap: wrap;
         background: var(--bg-card);
         border: 1px solid var(--border);
         border-radius: var(--radius);
-        padding: 16px;
+        padding: 12px 16px;
+        margin-bottom: 16px;
       }
-      .config-label {
+      .config-bar-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .config-bar-label {
         font-size: 11px;
         text-transform: uppercase;
-        letter-spacing: 0.8px;
+        letter-spacing: 0.5px;
         color: var(--text-dim);
-        margin-bottom: 8px;
         font-weight: 600;
+        white-space: nowrap;
       }
-      .config-select {
-        width: 100%;
-        padding: 10px 12px;
+      .config-select,
+      .config-input {
+        padding: 6px 28px 6px 10px;
         background: var(--bg-surface);
         border: 1px solid var(--border);
-        border-radius: var(--radius-sm);
+        border-radius: 6px;
         color: var(--text);
-        font-size: 14px;
+        font-size: 13px;
         font-family: inherit;
         font-weight: 500;
         cursor: pointer;
         outline: none;
         appearance: none;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b6b80' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-position: right 12px center;
         transition: border-color var(--transition);
       }
-      .config-select:focus {
+      .config-select {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b6b80' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 8px center;
+      }
+      .config-input {
+        cursor: text;
+        width: 180px;
+        appearance: auto; /* Allow datalist arrow */
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b6b80' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 8px center;
+      }
+      .config-select:focus,
+      .config-input:focus {
         border-color: var(--accent);
       }
       .config-select option {
@@ -234,96 +240,71 @@
       /* ─── Mode Picker (Segmented Control) ─── */
       .mode-picker {
         display: flex;
-        gap: 4px;
+        gap: 2px;
         background: var(--bg-surface);
-        padding: 3px;
-        border-radius: var(--radius-sm);
+        padding: 2px;
+        border-radius: 6px;
         border: 1px solid var(--border);
       }
       .mode-picker input[type="radio"] {
         display: none;
       }
       .mode-picker label {
-        flex: 1;
         text-align: center;
-        padding: 8px 10px;
-        border-radius: 6px;
-        font-size: 13px;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 12px;
         font-weight: 500;
         color: var(--text-muted);
         cursor: pointer;
         transition: all var(--transition);
+        white-space: nowrap;
       }
       .mode-picker input[type="radio"]:checked + label {
         background: var(--accent);
         color: #fff;
-        box-shadow: 0 2px 8px rgba(108, 92, 231, 0.3);
+        box-shadow: 0 2px 6px rgba(108, 92, 231, 0.3);
       }
 
       /* ─── Drop Zone ─── */
       .drop-zone {
+        display: block;
         border: 2px dashed var(--border);
-        border-radius: var(--radius-lg);
-        padding: 48px 20px;
+        border-radius: var(--radius);
+        padding: 28px 20px;
         text-align: center;
         cursor: pointer;
         transition: all var(--transition);
         background: var(--bg-card);
-        position: relative;
-        overflow: hidden;
-      }
-      .drop-zone::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: radial-gradient(
-          circle at 50% 50%,
-          var(--accent-glow),
-          transparent 70%
-        );
-        opacity: 0;
-        transition: opacity var(--transition);
       }
       .drop-zone:hover,
       .drop-zone.dragover {
         border-color: var(--accent);
         background: var(--bg-card-hover);
       }
-      .drop-zone:hover::before,
-      .drop-zone.dragover::before {
-        opacity: 1;
-      }
       .drop-zone-icon {
-        font-size: 40px;
-        margin-bottom: 12px;
-        position: relative;
-        z-index: 1;
+        font-size: 28px;
+        margin-bottom: 6px;
       }
       .drop-zone-text {
-        font-size: 15px;
+        font-size: 14px;
         font-weight: 600;
         color: var(--text);
-        margin-bottom: 4px;
-        position: relative;
-        z-index: 1;
+        margin-bottom: 2px;
       }
       .drop-zone-hint {
-        font-size: 13px;
+        font-size: 12px;
         color: var(--text-muted);
-        position: relative;
-        z-index: 1;
       }
       .drop-zone-format {
-        margin-top: 16px;
-        padding: 10px 16px;
+        margin-top: 10px;
+        padding: 6px 12px;
         background: var(--bg-surface);
-        border-radius: var(--radius-sm);
+        border-radius: 6px;
         font-family: "SF Mono", "Fira Code", monospace;
-        font-size: 12px;
+        font-size: 11px;
         color: var(--text-dim);
         display: inline-block;
-        position: relative;
-        z-index: 1;
       }
       #csvFileInput {
         display: none;
@@ -503,20 +484,20 @@
       .stats-bar {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        gap: 12px;
-        margin-top: 24px;
+        gap: 8px;
+        margin-top: 16px;
       }
       .stat-card {
         background: var(--bg-card);
         border: 1px solid var(--border);
-        border-radius: var(--radius);
-        padding: 16px;
+        border-radius: var(--radius-sm);
+        padding: 10px;
         text-align: center;
       }
       .stat-value {
-        font-size: 28px;
-        font-weight: 800;
-        letter-spacing: -1px;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.5px;
         font-variant-numeric: tabular-nums;
       }
       .stat-value.green {
@@ -539,20 +520,20 @@
 
       /* ─── Results Table ─── */
       .results-section {
-        margin-top: 24px;
+        margin-top: 16px;
       }
       .results-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 16px;
+        margin-bottom: 10px;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 8px;
       }
       .results-title {
-        font-size: 18px;
+        font-size: 15px;
         font-weight: 700;
-        letter-spacing: -0.3px;
+        letter-spacing: -0.2px;
       }
       .results-actions {
         display: flex;
@@ -700,13 +681,13 @@
 
       /* ─── Threshold config ─── */
       .threshold-input {
-        width: 60px;
-        padding: 6px 8px;
+        width: 48px;
+        padding: 5px 6px;
         background: var(--bg-surface);
         border: 1px solid var(--border);
         border-radius: 6px;
         color: var(--text);
-        font-size: 14px;
+        font-size: 13px;
         font-family: inherit;
         font-weight: 600;
         text-align: center;
@@ -719,17 +700,18 @@
 
       /* ─── Responsive ─── */
       @media (max-width: 768px) {
-        .config-panel {
-          grid-template-columns: 1fr;
+        .config-bar {
+          flex-direction: column;
+          align-items: flex-start;
         }
         .stats-bar {
           grid-template-columns: repeat(2, 1fr);
         }
         .hero h1 {
-          font-size: 24px;
+          font-size: 18px;
         }
         .container {
-          padding: 20px 16px 60px;
+          padding: 16px 12px 40px;
         }
         .results-header {
           flex-direction: column;
@@ -751,6 +733,171 @@
       /* ─── Hidden utility ─── */
       [hidden] {
         display: none !important;
+      }
+
+      /* ─── Excel Preview Panel ─── */
+      .excel-preview {
+        margin-top: 12px;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+      }
+      .excel-preview-title {
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 2px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .excel-preview-meta {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 12px;
+      }
+      .range-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .range-group {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .range-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+      }
+      .range-input {
+        width: 60px;
+        padding: 5px 6px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        color: var(--text);
+        font-size: 13px;
+        font-family: inherit;
+        font-weight: 600;
+        text-align: center;
+        outline: none;
+        transition: border-color var(--transition);
+      }
+      .range-input:focus {
+        border-color: var(--accent);
+      }
+      .preview-list {
+        background: var(--bg-surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 12px 16px;
+        max-height: 200px;
+        overflow-y: auto;
+        font-size: 13px;
+        margin-bottom: 16px;
+      }
+      .preview-item {
+        padding: 6px 0;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+      }
+      .preview-item:last-child {
+        border-bottom: none;
+      }
+      .preview-num {
+        color: var(--text-dim);
+        font-weight: 600;
+        min-width: 24px;
+        font-variant-numeric: tabular-nums;
+      }
+      .preview-route {
+        color: var(--text);
+        flex: 1;
+      }
+      .preview-km {
+        color: var(--accent);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      /* ─── Toggle Button ─── */
+      .toggle-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text-muted);
+        transition: all var(--transition);
+        white-space: nowrap;
+      }
+      .toggle-btn:hover {
+        border-color: var(--accent-border);
+        background: var(--accent-glow);
+      }
+      .toggle-btn.is-suspicious {
+        background: var(--red-bg);
+        border-color: var(--red-border);
+        color: var(--red);
+      }
+      .toggle-btn.is-ok {
+        background: var(--green-bg);
+        border-color: var(--green-border);
+        color: var(--green);
+      }
+
+      .status-suspicious {
+        background: rgba(255, 165, 0, 0.08);
+        color: #ffa500;
+        border: 1px solid rgba(255, 165, 0, 0.2);
+      }
+      .status-ignored {
+        background: var(--bg-surface);
+        color: var(--text-dim);
+        border: 1px solid var(--border);
+      }
+      tr.row-ignored {
+        opacity: 0.5;
+      }
+      tr.row-ignored:hover {
+        opacity: 0.7;
+      }
+      .type-badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+      }
+      .type-bike {
+        background: var(--accent-glow);
+        color: var(--accent);
+      }
+      .type-other {
+        background: var(--bg-surface);
+        color: var(--text-dim);
+      }
+
+      /* Action cell layout */
+      .action-cell {
+        display: flex;
+        gap: 6px;
+        align-items: center;
       }
 
       /* ─── Animations ─── */
@@ -800,17 +947,16 @@
     <div class="container">
       <!-- Hero -->
       <div class="hero">
-        <h1>CSV Route Verifier</h1>
+        <h1>Expense Route Verifier</h1>
         <p>
-          Upload your route CSV, verify distances against Google Maps, and flag
-          discrepancies instantly.
+          Upload an Excel expense sheet or CSV, verify route distances against
+          Google Maps, and flag suspicious entries.
         </p>
       </div>
 
-      <!-- Config Panel -->
-      <div class="config-panel">
-        <div class="config-group">
-          <div class="config-label">Transport Mode</div>
+      <!-- Config Bar -->
+      <div class="config-bar">
+        <div class="config-bar-item">
           <div
             class="mode-picker"
             role="radiogroup"
@@ -832,40 +978,129 @@
             <label for="modeWalk">🚶 Walk</label>
           </div>
         </div>
-        <div class="config-group">
-          <div class="config-label">City</div>
-          <select class="config-select" id="cityInput">
-            <option value="Hyderabad">Hyderabad</option>
-            <option value="Delhi">Delhi</option>
-            <option value="Delhi NCR">Delhi NCR</option>
+        <div class="config-bar-item">
+          <span class="config-bar-label">City</span>
+          <input
+            type="text"
+            class="config-input"
+            id="cityInput"
+            list="cityList"
+            placeholder="Search city..."
+            value="Vadodara"
+          />
+          <datalist id="cityList">
+            <option value="Vadodara">Vadodara (Baroda)</option>
+            <option value="Ahmedabad">Ahmedabad</option>
+            <option value="Surat">Surat</option>
             <option value="Mumbai">Mumbai</option>
+            <option value="Delhi">Delhi</option>
             <option value="Bangalore">Bangalore</option>
-            <option value="Chennai">Chennai</option>
-            <option value="Kolkata">Kolkata</option>
-            <option value="Pune">Pune</option>
-          </select>
-          <div style="margin-top: 12px">
-            <div class="config-label">Flag Threshold (km)</div>
-            <input
-              type="number"
-              id="thresholdInput"
-              class="threshold-input"
-              value="3"
-              min="0"
-              step="0.5"
-            />
-          </div>
+            <option value="Hyderabad">Hyderabad</option>
+          </datalist>
+        </div>
+        <div class="config-bar-item">
+          <span class="config-bar-label">Threshold</span>
+          <input
+            type="number"
+            id="thresholdInput"
+            class="threshold-input"
+            value="3"
+            min="0"
+            step="0.5"
+          />
+          <span style="font-size: 11px; color: var(--text-dim)">km</span>
         </div>
       </div>
 
-      <!-- CSV Upload Zone -->
+      <!-- File Upload Zone -->
       <label class="drop-zone" id="dropZone" for="csvFileInput">
-        <div class="drop-zone-icon">📄</div>
-        <div class="drop-zone-text">Drop your CSV file here</div>
-        <div class="drop-zone-hint">or click to browse — .csv files only</div>
-        <div class="drop-zone-format">Sr, From, To, KMs, Time</div>
-        <input id="csvFileInput" type="file" accept=".csv,text/csv" />
+        <div class="drop-zone-icon">📊</div>
+        <div class="drop-zone-text">Drop your Excel or CSV file here</div>
+        <div class="drop-zone-hint">
+          or click to browse — .xlsx, .xls, or .csv
+        </div>
+        <div class="drop-zone-format">
+          Excel: Particular + KMs columns &nbsp;|&nbsp; CSV: From, To, KMs
+        </div>
+        <input
+          id="csvFileInput"
+          type="file"
+          accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+        />
       </label>
+
+      <!-- Excel Preview Panel (shown after Excel upload) -->
+      <div id="excelPreview" class="excel-preview" hidden>
+        <div class="excel-preview-title">📊 Excel Data Preview</div>
+        <div class="excel-preview-meta" id="excelMeta">—</div>
+        <div class="range-row">
+          <div class="range-group">
+            <span class="range-label">Start Row</span>
+            <input
+              type="number"
+              id="startRowInput"
+              class="range-input"
+              value="10"
+              min="1"
+            />
+          </div>
+          <div class="range-group">
+            <span class="range-label">End Row</span>
+            <input
+              type="number"
+              id="endRowInput"
+              class="range-input"
+              value="77"
+              min="1"
+            />
+          </div>
+          <div class="range-group">
+            <span class="range-label">Particular Col</span>
+            <input
+              type="text"
+              id="particularColInput"
+              class="range-input"
+              value="F"
+              style="width: 50px; text-transform: uppercase"
+            />
+          </div>
+          <div class="range-group">
+            <span class="range-label">KM Col</span>
+            <input
+              type="text"
+              id="kmColInput"
+              class="range-input"
+              value="J"
+              style="width: 50px; text-transform: uppercase"
+            />
+          </div>
+          <div class="range-group">
+            <span class="range-label">Type Col</span>
+            <input
+              type="text"
+              id="typeColInput"
+              class="range-input"
+              value="G"
+              style="width: 50px; text-transform: uppercase"
+            />
+          </div>
+          <button
+            class="btn btn-secondary"
+            id="refreshPreviewBtn"
+            style="padding: 8px 14px; font-size: 13px"
+          >
+            🔄 Refresh
+          </button>
+        </div>
+        <div class="preview-list" id="previewList">No preview yet</div>
+        <button
+          class="btn btn-primary"
+          id="applyExcelBtn"
+          style="margin-top: 0"
+        >
+          ✓ Apply & Load Routes
+        </button>
+      </div>
 
       <!-- File Info (shown after upload) -->
       <div id="fileInfo" class="file-info" hidden>
@@ -943,11 +1178,12 @@
                   <th>Sr</th>
                   <th>From</th>
                   <th>To</th>
-                  <th class="num">CSV KMs</th>
+                  <th>Type</th>
+                  <th class="num">Excel KMs</th>
                   <th class="num">Google KMs</th>
                   <th class="num">Diff</th>
                   <th>Status</th>
-                  <th>Map</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="resultsBody"></tbody>
@@ -957,6 +1193,7 @@
       </div>
     </div>
 
+    <script src="indian-cities.js"></script>
     <script>
       // ─── Configuration ───
       const WORKER_URL = "https://route-distance-worker.rrsonawne.workers.dev";
@@ -982,8 +1219,49 @@
       const cityInput = document.getElementById("cityInput");
       const thresholdInput = document.getElementById("thresholdInput");
 
-      let parsedRoutes = []; // From CSV
-      let verifiedResults = []; // After verification
+      // Excel preview DOM
+      const excelPreview = document.getElementById("excelPreview");
+      const excelMeta = document.getElementById("excelMeta");
+      const startRowInput = document.getElementById("startRowInput");
+      const endRowInput = document.getElementById("endRowInput");
+      const particularColInput = document.getElementById("particularColInput");
+      const kmColInput = document.getElementById("kmColInput");
+      const typeColInput = document.getElementById("typeColInput");
+      const refreshPreviewBtn = document.getElementById("refreshPreviewBtn");
+      const previewList = document.getElementById("previewList");
+      const applyExcelBtn = document.getElementById("applyExcelBtn");
+
+      let parsedRoutes = [];
+      let verifiedResults = [];
+      let currentWorkbook = null; // SheetJS workbook for Excel files
+      let currentFileName = "";
+
+      // Load Indian Cities
+      function loadCities() {
+        const cityList = document.getElementById("cityList");
+        const cities = window.INDIAN_CITIES || [];
+
+        if (cities.length === 0) return;
+
+        // Clear current list once loaded
+        cityList.innerHTML = "";
+        cities.forEach((city) => {
+          const option = document.createElement("option");
+          option.value = city;
+          cityList.appendChild(option);
+        });
+        console.log(`Loaded ${cities.length} cities`);
+      }
+      loadCities();
+
+      // Show suggestions on focus
+      cityInput.addEventListener("focus", () => {
+        // Clearing selection sometimes triggers dropdown in some browsers
+        if (cityInput.value === "Vadodara") cityInput.select();
+      });
+      cityInput.addEventListener("click", () => {
+        if (cityInput.value === "Vadodara") cityInput.select();
+      });
 
       // ─── Drag & Drop ───
       ["dragenter", "dragover"].forEach((evt) =>
@@ -1002,21 +1280,258 @@
       );
       dropZone.addEventListener("drop", (e) => {
         const file = e.dataTransfer?.files?.[0];
-        if (file) handleCsvFile(file);
+        if (file) handleFileUpload(file);
       });
       csvFileInput.addEventListener("change", () => {
         const file = csvFileInput.files?.[0];
-        if (file) handleCsvFile(file);
+        if (file) handleFileUpload(file);
       });
 
-      // ─── File Handling ───
-      function handleCsvFile(file) {
-        if (!file.name.endsWith(".csv") && file.type !== "text/csv") {
-          showError("Please upload a .csv file.");
+      // ─── Unified File Handler ───
+      function handleFileUpload(file) {
+        clearError();
+        currentFileName = file.name;
+        const ext = file.name.split(".").pop().toLowerCase();
+
+        if (ext === "xlsx" || ext === "xls") {
+          handleExcelFile(file);
+        } else if (ext === "csv" || file.type === "text/csv") {
+          handleCsvFile(file);
+        } else {
+          showError(
+            "Unsupported file type. Please upload .xlsx, .xls, or .csv",
+          );
+        }
+      }
+
+      // ─── Excel File Handling ───
+      function handleExcelFile(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            currentWorkbook = XLSX.read(data, { type: "array" });
+
+            const sheetName = currentWorkbook.SheetNames[0];
+            const ws = currentWorkbook.Sheets[sheetName];
+            const range = XLSX.utils.decode_range(ws["!ref"] || "A1");
+            const totalRows = range.e.r + 1;
+            const totalCols = range.e.c + 1;
+
+            // Show Excel preview
+            excelMeta.textContent = `Sheet: ${sheetName} · ${totalRows} rows × ${totalCols} cols · ${formatBytes(file.size)}`;
+            endRowInput.value = Math.min(
+              totalRows,
+              parseInt(endRowInput.value) || totalRows,
+            );
+            endRowInput.max = totalRows;
+            startRowInput.max = totalRows;
+
+            dropZone.hidden = true;
+            excelPreview.hidden = false;
+            fileInfo.hidden = true;
+
+            // Reset results
+            resetResults();
+
+            // Generate preview
+            refreshExcelPreview();
+          } catch (err) {
+            showError("Failed to parse Excel file: " + err.message);
+          }
+        };
+        reader.onerror = () => showError("Failed to read the file.");
+        reader.readAsArrayBuffer(file);
+      }
+
+      // ─── Excel Preview & Route Extraction ───
+      function colLetterToIndex(letter) {
+        letter = letter.toUpperCase().trim();
+        let idx = 0;
+        for (let i = 0; i < letter.length; i++) {
+          idx = idx * 26 + (letter.charCodeAt(i) - 64);
+        }
+        return idx - 1; // 0-based
+      }
+
+      function getCellValue(ws, row, col) {
+        // row is 0-based, col is 0-based
+        const addr = XLSX.utils.encode_cell({ r: row, c: col });
+        const cell = ws[addr];
+        if (!cell) return "";
+        return String(cell.v ?? "").trim();
+      }
+
+      function parseParticular(text) {
+        // Split by " to " (case insensitive) to extract From/To
+        if (!text || typeof text !== "string") return [];
+
+        // Clean up common noise
+        text = text
+          .replace(/\s*-\s*(Pickup|Delivery|Unloading Exp)$/i, "")
+          .trim();
+
+        // Split by " to " — case insensitive
+        const parts = text
+          .split(/\s+to\s+/i)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        if (parts.length < 2) return [];
+
+        // If last part same as first (round trip A→B→A), just verify A→B
+        if (
+          parts.length >= 3 &&
+          parts[0].toLowerCase() === parts[parts.length - 1].toLowerCase()
+        ) {
+          // Round trip: create pairs for each leg
+          const routes = [];
+          for (let i = 0; i < parts.length - 1; i++) {
+            routes.push({ from: parts[i], to: parts[i + 1] });
+          }
+          return routes;
+        }
+
+        if (parts.length === 2) {
+          return [{ from: parts[0], to: parts[1] }];
+        }
+
+        // Multi-stop: create sequential pairs
+        const routes = [];
+        for (let i = 0; i < parts.length - 1; i++) {
+          routes.push({ from: parts[i], to: parts[i + 1] });
+        }
+        return routes;
+      }
+
+      function extractExcelRoutes(
+        startRow,
+        endRow,
+        particularCol,
+        kmCol,
+        typeCol,
+      ) {
+        if (!currentWorkbook) return [];
+
+        const sheetName = currentWorkbook.SheetNames[0];
+        const ws = currentWorkbook.Sheets[sheetName];
+        const pColIdx = colLetterToIndex(particularCol);
+        const kColIdx = colLetterToIndex(kmCol);
+        const tColIdx = typeCol ? colLetterToIndex(typeCol) : -1;
+
+        const routes = [];
+        let lastType = "";
+        for (let r = startRow - 1; r < endRow; r++) {
+          // 0-based internally
+          const particular = getCellValue(ws, r, pColIdx);
+          const kmRaw = getCellValue(ws, r, kColIdx);
+          const km = parseFloat(kmRaw);
+          const rawType = tColIdx >= 0 ? getCellValue(ws, r, tColIdx) : "";
+
+          // Track last non-empty type (merged cells may leave some blank)
+          if (rawType) lastType = rawType;
+          const type = rawType || lastType;
+          const isBike = /^bike$/i.test(type.trim());
+
+          if (!particular) continue;
+
+          const parsed = parseParticular(particular);
+          if (parsed.length === 0) continue;
+
+          for (let i = 0; i < parsed.length; i++) {
+            routes.push({
+              sr: routes.length + 1,
+              from: parsed[i].from,
+              to: parsed[i].to,
+              csv_km: i === 0 && !isNaN(km) ? km : null,
+              csv_time: "",
+              type: type || "—",
+              isBike,
+              originalParticular: particular,
+              excelRow: r + 1,
+            });
+          }
+        }
+
+        return routes;
+      }
+
+      function refreshExcelPreview() {
+        const startRow = parseInt(startRowInput.value) || 1;
+        const endRow = parseInt(endRowInput.value) || 1;
+        const pCol = particularColInput.value || "F";
+        const kCol = kmColInput.value || "J";
+        const tCol = typeColInput.value || "G";
+
+        const routes = extractExcelRoutes(startRow, endRow, pCol, kCol, tCol);
+
+        if (routes.length === 0) {
+          previewList.innerHTML =
+            '<div style="color:var(--text-muted);padding:8px 0">No routes found in the selected range. Try adjusting the row range or column letters.</div>';
           return;
         }
-        clearError();
 
+        const bikeCount = routes.filter((r) => r.isBike).length;
+        const otherCount = routes.length - bikeCount;
+
+        const previewRoutes = routes.slice(0, 10);
+        previewList.innerHTML =
+          previewRoutes
+            .map(
+              (r, i) => `
+          <div class="preview-item">
+            <span class="preview-num">${r.sr}.</span>
+            <span class="type-badge ${r.isBike ? "type-bike" : "type-other"}">${escapeHtml(r.type)}</span>
+            <span class="preview-route">${escapeHtml(r.from)} → ${escapeHtml(r.to)}</span>
+            <span class="preview-km">${r.csv_km != null ? r.csv_km + " km" : "—"}${!r.isBike ? ' <span style="color:var(--text-dim)">(skip)</span>' : ""}</span>
+          </div>
+        `,
+            )
+            .join("") +
+          (routes.length > 10
+            ? `<div class="preview-item" style="color:var(--text-muted);justify-content:center">… and ${routes.length - 10} more</div>`
+            : "") +
+          `<div style="margin-top:8px;font-size:12px;color:var(--text-muted)">🏍️ ${bikeCount} Bike (will verify) · ${otherCount} other (will skip)</div>`;
+      }
+
+      // Event listeners for Excel preview
+      refreshPreviewBtn.addEventListener("click", refreshExcelPreview);
+      startRowInput.addEventListener("change", refreshExcelPreview);
+      endRowInput.addEventListener("change", refreshExcelPreview);
+      particularColInput.addEventListener("change", refreshExcelPreview);
+      kmColInput.addEventListener("change", refreshExcelPreview);
+      typeColInput.addEventListener("change", refreshExcelPreview);
+
+      applyExcelBtn.addEventListener("click", () => {
+        const startRow = parseInt(startRowInput.value) || 1;
+        const endRow = parseInt(endRowInput.value) || 1;
+        const pCol = particularColInput.value || "F";
+        const kCol = kmColInput.value || "J";
+        const tCol = typeColInput.value || "G";
+
+        parsedRoutes = extractExcelRoutes(startRow, endRow, pCol, kCol, tCol);
+
+        if (parsedRoutes.length === 0) {
+          showError(
+            "No routes extracted. Adjust the row range or column letters and try again.",
+          );
+          return;
+        }
+
+        // Show file info
+        const bikeRoutes = parsedRoutes.filter((r) => r.isBike !== false);
+        fileName.textContent = currentFileName;
+        fileMeta.textContent = `${parsedRoutes.length} routes loaded (${bikeRoutes.length} Bike, ${parsedRoutes.length - bikeRoutes.length} skipped) · Rows ${startRow}–${endRow}`;
+        fileInfo.hidden = false;
+        excelPreview.hidden = true;
+        verifyBtn.disabled = false;
+
+        resetResults();
+      });
+
+      // ─── CSV File Handling ───
+      function handleCsvFile(file) {
+        clearError();
         const reader = new FileReader();
         reader.onload = (e) => {
           const text = e.target.result;
@@ -1024,46 +1539,50 @@
 
           if (parsedRoutes.length === 0) {
             showError(
-              "Could not parse any routes from the CSV. Expected columns: From, To, KMs (and optionally Time, Sr).",
+              "Could not parse any routes. Expected columns: From, To, KMs (and optionally Time, Sr).",
             );
             return;
           }
 
-          // Show file info
           fileName.textContent = file.name;
           fileMeta.textContent = `${parsedRoutes.length} routes found · ${formatBytes(file.size)}`;
           fileInfo.hidden = false;
           dropZone.hidden = true;
+          excelPreview.hidden = true;
           verifyBtn.disabled = false;
-
-          // Reset results
-          resultsSection.hidden = true;
-          statsBar.hidden = true;
-          progressSection.hidden = true;
-          resultsBody.innerHTML = "";
+          resetResults();
         };
         reader.onerror = () => showError("Failed to read the file.");
         reader.readAsText(file);
       }
 
+      // ─── Remove File ───
       removeFileBtn.addEventListener("click", () => {
         parsedRoutes = [];
         verifiedResults = [];
+        currentWorkbook = null;
+        currentFileName = "";
         fileInfo.hidden = true;
+        excelPreview.hidden = true;
         dropZone.hidden = false;
         verifyBtn.disabled = true;
+        resetResults();
+        csvFileInput.value = "";
+      });
+
+      function resetResults() {
         resultsSection.hidden = true;
         statsBar.hidden = true;
         progressSection.hidden = true;
-        csvFileInput.value = "";
-      });
+        resultsBody.innerHTML = "";
+        verifiedResults = [];
+      }
 
       // ─── CSV Parsing ───
       function parseCsv(text) {
         const lines = text.split(/\r?\n/).filter((l) => l.trim());
         if (lines.length < 2) return [];
 
-        // Parse header
         const headerLine = lines[0];
         const headers = splitCsvLine(headerLine).map((h) =>
           h
@@ -1072,7 +1591,6 @@
             .replace(/[^a-z0-9]/g, ""),
         );
 
-        // Find column indices (flexible matching)
         const fromIdx = headers.findIndex(
           (h) =>
             h === "from" || h === "origin" || h === "source" || h === "start",
@@ -1160,15 +1678,42 @@
 
         const mode =
           document.querySelector('input[name="mode"]:checked')?.value || "bike";
-        const city = cityInput.value || "Hyderabad";
+        const city = cityInput.value || "Vadodara";
         const threshold = parseFloat(thresholdInput.value) || 3;
-        const total = parsedRoutes.length;
 
-        // Process in batches of 10 to show progress
+        // Separate bike routes (verify) from non-bike (ignored)
+        const bikeRoutes = [];
+        const allIndexed = []; // {route, originalIdx, isBike}
+        parsedRoutes.forEach((r, i) => {
+          if (r.isBike !== false) {
+            bikeRoutes.push(r);
+            allIndexed.push({ route: r, isBike: true });
+          } else {
+            // Pre-populate as ignored
+            verifiedResults.push({
+              sr: r.sr,
+              from: r.from,
+              to: r.to,
+              csv_km: r.csv_km,
+              csv_time: r.csv_time || "",
+              type: r.type || "—",
+              isBike: false,
+              google_km: null,
+              google_time: null,
+              diff: null,
+              status: "ignored",
+              manualOverride: false,
+              error: null,
+            });
+          }
+        });
+
+        const total = bikeRoutes.length;
+
         const BATCH_SIZE = 10;
         const batches = [];
-        for (let i = 0; i < parsedRoutes.length; i += BATCH_SIZE) {
-          batches.push(parsedRoutes.slice(i, i + BATCH_SIZE));
+        for (let i = 0; i < bikeRoutes.length; i += BATCH_SIZE) {
+          batches.push(bikeRoutes.slice(i, i + BATCH_SIZE));
         }
 
         let completed = 0;
@@ -1177,7 +1722,6 @@
           for (let bIdx = 0; bIdx < batches.length; bIdx++) {
             const batch = batches[bIdx];
 
-            // Update progress
             const routeNames = `${batch[0].from} → ${batch[0].to}`;
             updateProgress(
               completed,
@@ -1208,7 +1752,6 @@
 
             const results = data?.results || [];
 
-            // Merge results with CSV data
             for (let j = 0; j < results.length; j++) {
               const apiResult = results[j];
               const csvRoute = batch[j];
@@ -1223,20 +1766,23 @@
                 diff = Math.round((csvKm - googleKm) * 10) / 10;
                 status = Math.abs(diff) > threshold ? "flagged" : "ok";
               } else if (googleKm != null && csvKm == null) {
-                status = "ok"; // No CSV km to compare
+                status = "ok";
                 diff = null;
               }
 
               verifiedResults.push({
-                sr: completed + j + 1,
+                sr: csvRoute.sr,
                 from: csvRoute.from,
                 to: csvRoute.to,
                 csv_km: csvKm,
                 csv_time: csvRoute.csv_time,
+                type: csvRoute.type || "—",
+                isBike: true,
                 google_km: googleKm,
                 google_time: apiResult.google_time,
                 diff,
                 status,
+                manualOverride: false,
                 error: apiResult.error || null,
               });
             }
@@ -1247,16 +1793,13 @@
               total,
               `Processed ${completed} of ${total}`,
             );
-
-            // Render results progressively
+            // Sort by sr before rendering so ignored entries appear in original order
+            verifiedResults.sort((a, b) => a.sr - b.sr);
             renderResults(verifiedResults, threshold, mode, city);
           }
 
-          // Done!
           updateProgress(total, total, "Verification complete!");
           progressStatus.innerHTML = `<span style="color:var(--green);">✓ All ${total} routes verified</span>`;
-
-          // Show stats
           renderStats(verifiedResults);
           statsBar.hidden = false;
           resultsSection.hidden = false;
@@ -1277,60 +1820,135 @@
         }
       }
 
+      // ─── Toggle Status (Suspicious / OK) ───
+      function toggleStatus(index) {
+        const r = verifiedResults[index];
+        if (!r) return;
+
+        if (r.status === "flagged" || r.status === "suspicious") {
+          r.status = "ok";
+          r.manualOverride = true;
+        } else if (r.status === "ok") {
+          r.status = "suspicious";
+          r.manualOverride = true;
+        }
+
+        const mode =
+          document.querySelector('input[name="mode"]:checked')?.value || "bike";
+        const city = cityInput.value || "Vadodara";
+        const threshold = parseFloat(thresholdInput.value) || 3;
+        renderResults(verifiedResults, threshold, mode, city);
+        renderStats(verifiedResults);
+      }
+
       // ─── Render Results Table ───
       function renderResults(results, threshold, mode, city) {
         resultsBody.innerHTML = "";
         resultsSection.hidden = false;
 
-        for (const r of results) {
+        results.forEach((r, idx) => {
           const tr = document.createElement("tr");
-          tr.className =
-            r.status === "flagged"
-              ? "row-flagged"
-              : r.status === "error"
-                ? "row-error"
-                : "row-ok";
+          if (r.status === "ignored") {
+            tr.className = "row-ignored";
+          } else {
+            tr.className =
+              r.status === "flagged" || r.status === "suspicious"
+                ? "row-flagged"
+                : r.status === "error"
+                  ? "row-error"
+                  : "row-ok";
+          }
 
           const diffDisplay =
-            r.diff != null ? (r.diff > 0 ? `+${r.diff}` : `${r.diff}`) : "—";
+            r.status === "ignored"
+              ? "—"
+              : r.diff != null
+                ? r.diff > 0
+                  ? `+${r.diff}`
+                  : `${r.diff}`
+                : "—";
           const diffClass =
-            r.diff != null
-              ? Math.abs(r.diff) > threshold
-                ? "diff-positive"
-                : "diff-ok"
-              : "";
+            r.status === "ignored"
+              ? ""
+              : r.diff != null
+                ? Math.abs(r.diff) > threshold
+                  ? "diff-positive"
+                  : "diff-ok"
+                : "";
 
-          const statusBadge =
-            r.status === "flagged"
-              ? '<span class="status-badge status-flagged">🚩 FLAGGED</span>'
-              : r.status === "ok"
-                ? '<span class="status-badge status-ok">✅ OK</span>'
-                : '<span class="status-badge status-error">⚠️ ERROR</span>';
+          let statusBadge;
+          if (r.status === "ignored") {
+            statusBadge =
+              '<span class="status-badge status-ignored">⏭️ IGNORED</span>';
+          } else if (r.status === "flagged") {
+            statusBadge =
+              '<span class="status-badge status-flagged">🚩 FLAGGED</span>';
+          } else if (r.status === "suspicious") {
+            statusBadge =
+              '<span class="status-badge status-suspicious">🔍 SUSPICIOUS</span>';
+          } else if (r.status === "ok") {
+            statusBadge = '<span class="status-badge status-ok">✅ OK</span>';
+          } else {
+            statusBadge =
+              '<span class="status-badge status-error">⚠️ ERROR</span>';
+          }
+
+          // Override badge shows manual indicator
+          if (r.manualOverride) {
+            statusBadge +=
+              ' <span style="font-size:10px;color:var(--text-dim)" title="Manually overridden">✋</span>';
+          }
 
           const mapUrl = buildGoogleMapsUrl(r.from, r.to, mode, city);
+
+          // Toggle button (not for ignored)
+          let toggleBtn;
+          if (r.status === "ignored") {
+            toggleBtn = "";
+          } else if (r.status === "flagged" || r.status === "suspicious") {
+            toggleBtn = `<button class="toggle-btn is-ok" onclick="toggleStatus(${idx})" title="Mark as OK">✅ Mark OK</button>`;
+          } else if (r.status === "ok") {
+            toggleBtn = `<button class="toggle-btn is-suspicious" onclick="toggleStatus(${idx})" title="Mark as Suspicious">🚩 Flag</button>`;
+          } else {
+            toggleBtn = "";
+          }
+
+          // Type badge
+          const typeBadge = r.type
+            ? `<span class="type-badge ${r.isBike !== false ? "type-bike" : "type-other"}">${escapeHtml(r.type)}</span>`
+            : "—";
 
           tr.innerHTML = `
             <td>${r.sr}</td>
             <td>${escapeHtml(r.from)}</td>
             <td>${escapeHtml(r.to)}</td>
+            <td>${typeBadge}</td>
             <td class="num">${r.csv_km != null ? r.csv_km : '<span style="color:var(--text-dim)">—</span>'}</td>
-            <td class="num">${r.google_km != null ? r.google_km : '<span style="color:var(--text-dim)">—</span>'}</td>
+            <td class="num">${r.status === "ignored" ? '<span style="color:var(--text-dim)">—</span>' : r.google_km != null ? r.google_km : '<span style="color:var(--text-dim)">—</span>'}</td>
             <td class="num"><span class="${diffClass}">${diffDisplay}</span></td>
             <td>${statusBadge}</td>
-            <td><a class="map-link" href="${mapUrl}" target="_blank" rel="noopener" title="Open in Google Maps">🗺️</a></td>
+            <td>
+              <div class="action-cell">
+                ${r.status !== "ignored" ? `<a class="map-link" href="${mapUrl}" target="_blank" rel="noopener" title="Open in Google Maps">🗺️</a>` : ""}
+                ${toggleBtn}
+              </div>
+            </td>
           `;
           resultsBody.appendChild(tr);
-        }
+        });
       }
 
       // ─── Render Stats ───
       function renderStats(results) {
         const total = results.length;
+        const ignored = results.filter((r) => r.status === "ignored").length;
         const passed = results.filter((r) => r.status === "ok").length;
-        const flagged = results.filter((r) => r.status === "flagged").length;
+        const flagged = results.filter(
+          (r) => r.status === "flagged" || r.status === "suspicious",
+        ).length;
         const errors = results.filter((r) => r.status === "error").length;
 
-        document.getElementById("statTotal").textContent = total;
+        document.getElementById("statTotal").textContent = total - ignored;
         document.getElementById("statPassed").textContent = passed;
         document.getElementById("statFlagged").textContent = flagged;
         document.getElementById("statErrors").textContent = errors;
@@ -1345,62 +1963,85 @@
         return `https://www.google.com/maps/dir/${origin}/${dest}/data=!4m2!4m1!3e${modeCode}`;
       }
 
-      // ─── CSV Downloads ───
+      // ─── Excel Downloads (using SheetJS) ───
       downloadAllBtn.addEventListener("click", () =>
-        downloadCsv(verifiedResults, "all_routes_verified.csv"),
+        downloadExcel(verifiedResults, "all_routes_verified.xlsx"),
       );
       downloadFlaggedBtn.addEventListener("click", () => {
-        const flagged = verifiedResults.filter((r) => r.status === "flagged");
+        const flagged = verifiedResults.filter(
+          (r) => r.status === "flagged" || r.status === "suspicious",
+        );
         if (flagged.length === 0) {
-          alert("No flagged routes to download!");
+          alert("No flagged/suspicious routes to download!");
           return;
         }
-        downloadCsv(flagged, "flagged_routes.csv");
+        downloadExcel(flagged, "flagged_routes.xlsx");
       });
 
-      function downloadCsv(rows, filename) {
-        const header = "Sr,From,To,CSV KMs,Google KMs,Diff,Status,Map Link";
+      function downloadExcel(rows, filename) {
         const mode =
           document.querySelector('input[name="mode"]:checked')?.value || "bike";
-        const city = cityInput.value || "Hyderabad";
+        const city = cityInput.value || "Vadodara";
 
-        const csvRows = rows.map((r) => {
+        const sheetData = [
+          [
+            "Sr",
+            "From",
+            "To",
+            "Type",
+            "Excel KMs",
+            "Google KMs",
+            "Diff",
+            "Status",
+            "Map Link",
+          ],
+        ];
+
+        for (const r of rows) {
           const mapUrl = buildGoogleMapsUrl(r.from, r.to, mode, city);
-          return [
+          let statusLabel;
+          if (r.status === "ignored") statusLabel = "IGNORED";
+          else if (r.status === "flagged") statusLabel = "FLAGGED";
+          else if (r.status === "suspicious") statusLabel = "SUSPICIOUS";
+          else if (r.status === "ok") statusLabel = "OK";
+          else statusLabel = "ERROR";
+
+          if (r.manualOverride) statusLabel += " (Manual)";
+
+          sheetData.push([
             r.sr,
-            csvEscape(r.from),
-            csvEscape(r.to),
+            r.from,
+            r.to,
+            r.type || "",
             r.csv_km ?? "",
             r.google_km ?? "",
             r.diff ?? "",
-            r.status === "flagged"
-              ? "FLAGGED"
-              : r.status === "ok"
-                ? "OK"
-                : "ERROR",
-            csvEscape(mapUrl),
-          ].join(",");
-        });
+            statusLabel,
+            r.status !== "ignored" ? mapUrl : "",
+          ]);
+        }
 
-        const csv = [header, ...csvRows].join("\n");
-        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
+        const ws = XLSX.utils.aoa_to_sheet(sheetData);
+
+        // Set column widths
+        ws["!cols"] = [
+          { wch: 5 }, // Sr
+          { wch: 30 }, // From
+          { wch: 30 }, // To
+          { wch: 10 }, // Type
+          { wch: 12 }, // Excel KMs
+          { wch: 12 }, // Google KMs
+          { wch: 8 }, // Diff
+          { wch: 18 }, // Status
+          { wch: 60 }, // Map Link
+        ];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Verification Results");
+        XLSX.writeFile(wb, filename);
       }
 
       // ─── Utilities ───
-      function csvEscape(v) {
-        const s = String(v ?? "");
-        if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-        return s;
-      }
-
       function escapeHtml(s) {
         return String(s ?? "").replace(
           /[&<>"']/g,
